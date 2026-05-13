@@ -1,0 +1,21 @@
+{
+  "enabledPlugins": {
+    "context7@claude-plugins-official": true
+  },
+
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:fastapi.tiangolo.com)"
+    ],
+    "deny": [
+      "WebFetch",
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Bash(http:*)",
+      "Bash(https:*)"
+    ],
+    "ask": [
+      "WebSearch"
+    ]
+  }
+}
