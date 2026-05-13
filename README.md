@@ -25,7 +25,7 @@ fastapi-copilot/
 ├── CLAUDE.md                      # rules for Claude Code working in this repo
 ├── AI_USAGE.md                    # log of AI-assisted steps + verifications
 ├── .claude/skills/
-│   ├── rag-answer/SKILL.md        # how to generate cited answers
+│   ├── log-ai-usage/SKILL.md        # logs ai usage
 │   └── ingest-docs/SKILL.md       # how to run the ingest pipeline
 ├── src/
 │   ├── sources.py                 # corpus URLs
@@ -34,7 +34,13 @@ fastapi-copilot/
 │   ├── answer.py                  # LLM call + citation validation
 │   └── cli.py                     # entry point
 └── tests/
-    └── test_chunk.py
+    ├── conftest.py                # shared fixtures + service skip predicates
+    ├── test_fetch_parse.py        # fetch, parse, normalize stages
+    ├── test_chunk.py              # chunk stage
+    ├── test_embed_store.py        # embed + store stages
+    ├── test_retrieve.py           # retrieve + confidence gate
+    ├── test_answer.py             # validate_citations + answer (SPEC invariants)
+    └── test_cli.py                # CLI exit codes + JSON output shape
 ```
 
 ## Design notes
@@ -58,3 +64,27 @@ python -m src.cli ask "How do I declare query parameters?"
 # Out-of-scope: should return "Not found in indexed docs" with no LLM call.
 python -m src.cli ask "What's the best way to deploy a Django app?"
 ```
+
+## Running tests
+
+```bash
+pytest -q                    # full suite (~50s on first run, model + LLM hits)
+pytest -q -m "not network"   # skip the live FastAPI docs fetch tests
+```
+
+Integration tests hit the real Chroma collection and a real Ollama server.
+Tests are marked with `requires_collection`, `requires_ollama`, and
+`network` and skip with an actionable reason when those prerequisites are
+absent — so `pytest -q` is safe to run anywhere, but is most informative on
+a dev machine with the stack set up.
+
+Coverage by stage:
+
+| Stage                        | File                       |
+| ---------------------------- | -------------------------- |
+| `fetch` / `parse` / `normalize` | `tests/test_fetch_parse.py` |
+| `chunk`                      | `tests/test_chunk.py`      |
+| `embed` / `store`            | `tests/test_embed_store.py` |
+| `retrieve` + confidence gate | `tests/test_retrieve.py`   |
+| `validate_citations` + `answer` (SPEC AC #1, #2, #3, #5) | `tests/test_answer.py` |
+| CLI exit codes + JSON shape  | `tests/test_cli.py`        |
